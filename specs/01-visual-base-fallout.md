@@ -1,7 +1,7 @@
 ---
 id: 01-visual-base-fallout
 title: Base visual Fallout / Pip-Boy
-state: Draft
+state: Aprobado
 date: 2026-06-30
 objective: Instalar shadcn/ui con el tema Fallout/Pip-Boy y crear la página `/` que sirva de showcase de los componentes base de la interfaz.
 dependencies: ninguna
@@ -10,6 +10,7 @@ dependencies: ninguna
 ## Scope
 
 ### Dentro
+
 - Instalar `tw-animate-css` si no está presente
 - Ejecutar `npx shadcn@latest init` (estilo New York, sin sobrescribir globals.css)
 - Reemplazar el globals.css generado por shadcn con `globals.fallout.css`
@@ -25,6 +26,7 @@ dependencies: ninguna
   - Dialog de confirmación genérico (trigger + contenido)
 
 ### Fuera de scope
+
 - Lógica real detrás de ningún componente (sin API calls, sin contexto global)
 - Autenticación, rutas adicionales, layout compartido
 - Dark mode toggle (el tema es siempre Fallout/dark)
@@ -44,14 +46,14 @@ const MEMBERS = [
   { id: 1, name: "VAULT DWELLER #001", status: "ACTIVO" },
   { id: 2, name: "VAULT DWELLER #042", status: "INACTIVO" },
   { id: 3, name: "VAULT DWELLER #013", status: "ALERTA" },
-  { id: 4, name: "RAIDER PETE",        status: "PELIGRO" },
-]
+  { id: 4, name: "RAIDER PETE", status: "PELIGRO" },
+];
 
 // Estado local del Switch
-const [transmitting, setTransmitting] = useState(false)
+const [transmitting, setTransmitting] = useState(false);
 
 // Estado local del Dialog
-const [dialogOpen, setDialogOpen] = useState(false)
+const [dialogOpen, setDialogOpen] = useState(false);
 ```
 
 ---
