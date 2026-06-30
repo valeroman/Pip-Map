@@ -1,7 +1,7 @@
 ---
 id: 01-visual-base-fallout
 title: Base visual Fallout / Pip-Boy
-state: Aprobado
+state: Implementado
 date: 2026-06-30
 objective: Instalar shadcn/ui con el tema Fallout/Pip-Boy y crear la página `/` que sirva de showcase de los componentes base de la interfaz.
 dependencies: ninguna
