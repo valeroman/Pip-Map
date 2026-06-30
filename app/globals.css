@@ -1,26 +1,159 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --radius: 0.125rem;
+
+  --background: #0A0F0A;
+  --foreground: #21FF6C;
+
+  --card: #0E160E;
+  --card-foreground: #21FF6C;
+  --popover: #0E160E;
+  --popover-foreground: #21FF6C;
+
+  --primary: #21FF6C;
+  --primary-foreground: #0A0F0A;
+
+  --secondary: #1F8A4C;
+  --secondary-foreground: #0A0F0A;
+
+  --muted: #0E160E;
+  --muted-foreground: #1F8A4C;
+
+  --accent: #FFC72C;
+  --accent-foreground: #0A0F0A;
+
+  --destructive: #E23B3B;
+  --destructive-foreground: #0A0F0A;
+
+  --border: #1F8A4C;
+  --input: #1F8A4C;
+  --ring: #21FF6C;
+
+  --warning: #FFB642;
+  --warning-foreground: #0A0F0A;
+  --vault-blue: #16385E;
+  --glow: 0 0 6px rgba(33,255,108,.6), 0 0 14px rgba(33,255,108,.35);
+
+  --font-mono: "Share Tech Mono", "VT323", ui-monospace, monospace;
+
+  --chart-1: #21FF6C;
+  --chart-2: #1F8A4C;
+  --chart-3: #FFC72C;
+  --chart-4: #FFB642;
+  --chart-5: #E23B3B;
+
+  --sidebar: #0E160E;
+  --sidebar-foreground: #21FF6C;
+  --sidebar-primary: #21FF6C;
+  --sidebar-primary-foreground: #0A0F0A;
+  --sidebar-accent: #1F8A4C;
+  --sidebar-accent-foreground: #0A0F0A;
+  --sidebar-border: #1F8A4C;
+  --sidebar-ring: #21FF6C;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-vault-blue: var(--vault-blue);
+
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  --font-mono: var(--font-mono);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-mono);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .crt-glow {
+    box-shadow: var(--glow);
+    text-shadow: 0 0 4px rgba(33, 255, 108, 0.5);
+  }
+
+  .clip-chamfer {
+    clip-path: polygon(
+      10px 0, 100% 0, 100% calc(100% - 10px),
+      calc(100% - 10px) 100%, 0 100%, 0 10px
+    );
+  }
+
+  .scanlines::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 50;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 2px,
+      rgba(0, 0, 0, 0.18) 3px,
+      rgba(0, 0, 0, 0) 4px
+    );
+  }
+
+  .crt-vignette::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 49;
+    box-shadow: inset 0 0 160px rgba(0, 0, 0, 0.7);
+  }
 }
