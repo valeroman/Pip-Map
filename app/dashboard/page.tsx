@@ -1,4 +1,13 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 
 // ── Data ────────────────────────────────────────────────────────────────────
 type MemberStatus = "ACTIVO" | "INACTIVO" | "ALERTA" | "PELIGRO"
@@ -76,11 +85,32 @@ export default function DashboardPage() {
       <div className="flex flex-1 gap-4 p-4 min-h-0">
 
         {/* Panel izquierdo — Miembros */}
-        <Card className="w-80 shrink-0 clip-chamfer">
+        <Card className="w-96 shrink-0 clip-chamfer">
           <CardHeader>
             <CardTitle className="pip-panel-header">▶ UNIDADES RASTREADAS</CardTitle>
           </CardHeader>
-          <CardContent />
+          <CardContent className="flex-1 overflow-hidden">
+            <ScrollArea className="h-full pr-2">
+              <Table className="table-fixed">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="h-auto whitespace-normal px-1 py-1.5 text-[10px] leading-tight">UNIDAD</TableHead>
+                    <TableHead className="h-auto w-[104px] whitespace-normal px-1 py-1.5 text-[10px] leading-tight">ESTADO</TableHead>
+                    <TableHead className="h-auto w-[70px] whitespace-normal px-1 py-1.5 text-[10px] leading-tight">ÚLTIMA SEÑAL</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {MEMBERS.map(m => (
+                    <TableRow key={m.id}>
+                      <TableCell className="whitespace-normal break-words px-1 py-1.5 text-[11px] leading-tight">{m.name}</TableCell>
+                      <TableCell className="px-1 py-1.5"><PipBadge status={m.status} /></TableCell>
+                      <TableCell className="px-1 py-1.5 text-[11px]">{m.lastSeen}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </ScrollArea>
+          </CardContent>
         </Card>
 
         {/* Panel central — Mapa */}
