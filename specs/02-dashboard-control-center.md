@@ -1,7 +1,7 @@
 ---
 id: 02-dashboard-control-center
 title: Dashboard — Centro de Monitoreo
-state: Aprobado
+state: Implementado
 date: 2026-06-30
 objective: Crear la ruta `/dashboard` con un layout de tres columnas estilo Fallout/Pip-Boy — panel de miembros (izquierda), mapa Google Maps con estilo oscuro (centro), panel de alertas/eventos (derecha).
 dependencies: 01-visual-base-fallout
