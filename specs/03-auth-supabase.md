@@ -1,7 +1,7 @@
 ---
 id: 03-auth-supabase
 title: Autenticación con Supabase
-state: Aprobado
+state: Implementado
 date: 2026-07-01
 objective: Permitir que un usuario se registre e inicie sesión con email/password vía Supabase Auth, con sesión persistida en cookies y la ruta `/dashboard` protegida por middleware.
 dependencies: 02-dashboard-control-center
