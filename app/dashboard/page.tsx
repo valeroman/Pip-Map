@@ -1,6 +1,7 @@
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { MapPanel } from "@/components/dashboard/MapPanel"
+import { LogoutButton } from "@/components/dashboard/LogoutButton"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   Table,
@@ -87,7 +88,10 @@ export default function DashboardPage() {
         <span className="pip-display crt-glow" style={{ fontSize: "1.6rem", letterSpacing: ".2em" }}>
           CENTRO DE MONITOREO
         </span>
-        <PipBadge status={overallStatus()} />
+        <div className="flex items-center gap-4">
+          <PipBadge status={overallStatus()} />
+          <LogoutButton />
+        </div>
       </header>
 
       {/* ── BODY — 3 COLUMNAS ─────────────────────────────────────────────── */}
