@@ -1,4 +1,6 @@
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { MapPanel } from "@/components/dashboard/MapPanel"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   Table,
@@ -64,6 +66,13 @@ function PipBadge({ status }: { status: MemberStatus }) {
   )
 }
 
+const SEVERITY_META: Record<EventSeverity, { variant: "default" | "destructive"; cls: string }> = {
+  PELIGRO:  { variant: "destructive", cls: ""                                       },
+  ALERTA:   { variant: "default",     cls: "border-warning text-warning"            },
+  INFO:     { variant: "default",     cls: ""                                       },
+  INACTIVO: { variant: "default",     cls: "border-muted-foreground text-muted-foreground" },
+}
+
 function overallStatus(): MemberStatus {
   return STATUS_PRIORITY.find(s => MEMBERS.some(m => m.status === s)) ?? "ACTIVO"
 }
@@ -118,7 +127,9 @@ export default function DashboardPage() {
           <CardHeader>
             <CardTitle className="pip-panel-header">▶ MAPA TÁCTICO</CardTitle>
           </CardHeader>
-          <CardContent />
+          <CardContent className="flex-1 overflow-hidden p-0">
+            <MapPanel members={MEMBERS} center={MAP_CENTER} zoom={MAP_ZOOM} />
+          </CardContent>
         </Card>
 
         {/* Panel derecho — Alertas/Eventos */}
@@ -126,7 +137,24 @@ export default function DashboardPage() {
           <CardHeader>
             <CardTitle className="pip-panel-header">▶ LOG DE EVENTOS</CardTitle>
           </CardHeader>
-          <CardContent />
+          <CardContent className="flex-1 overflow-hidden">
+            <ScrollArea className="h-full pr-2">
+              <div className="space-y-2">
+                {EVENTS.map(e => {
+                  const meta = SEVERITY_META[e.severity]
+                  return (
+                    <Alert key={e.id} variant={meta.variant} className={meta.cls}>
+                      <AlertTitle className="flex items-center justify-between text-[10px] tracking-wider">
+                        <span>{e.severity}</span>
+                        <span className="text-muted-foreground">{e.time}</span>
+                      </AlertTitle>
+                      <AlertDescription className="text-xs">{e.message}</AlertDescription>
+                    </Alert>
+                  )
+                })}
+              </div>
+            </ScrollArea>
+          </CardContent>
         </Card>
 
       </div>

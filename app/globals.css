@@ -237,6 +237,25 @@
   .scanlines::before { display: none; }
   .crt-vignette::after { display: none; }
 
+  /* ── Mapa — con mapId no se puede usar styles[] (Google lo ignora), así
+     que el tema verde-fósforo se logra con un overlay mix-blend-mode en vez
+     de un filter en el contenedor (un filter ahí también recolorearía los
+     AdvancedMarker, que son hijos del mismo contenedor) ── */
+  .pip-map-tint {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: rgba(33, 255, 108, 0.9);
+    mix-blend-mode: color;
+  }
+  .pip-map-marker {
+    display: block;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid var(--background);
+  }
+
   .crt-screen {
     position: relative;
     overflow: hidden;
