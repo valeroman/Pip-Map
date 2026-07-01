@@ -237,16 +237,13 @@
   .scanlines::before { display: none; }
   .crt-vignette::after { display: none; }
 
-  /* ── Mapa — con mapId no se puede usar styles[] (Google lo ignora), así
-     que el tema verde-fósforo se logra con un overlay mix-blend-mode en vez
-     de un filter en el contenedor (un filter ahí también recolorearía los
-     AdvancedMarker, que son hijos del mismo contenedor) ── */
-  .pip-map-tint {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: rgba(33, 255, 108, 0.9);
-    mix-blend-mode: color;
+  /* ── Mapa — con varias capas base (táctico/satélite/calles) el filtro ya
+     no puede aplicarse a todo el tile pane (lo comparten todas las capas);
+     se aplica solo al contenedor de tiles de la capa "Táctico"
+     (className="pip-map-duotone-tiles" en su TileLayer). Los marcadores
+     viven en otro pane y nunca se recolorean ── */
+  .pip-map-tint .pip-map-duotone-tiles {
+    filter: url(#pip-map-duotone);
   }
   .pip-map-marker {
     display: block;
@@ -254,6 +251,59 @@
     height: 14px;
     border-radius: 50%;
     border: 2px solid var(--background);
+  }
+
+  /* ── Controles de Leaflet (zoom, selector de capas) con el mismo tema
+     oscuro/verde-fósforo del resto del dashboard ── */
+  .leaflet-control-zoom,
+  .leaflet-control-layers {
+    background: var(--background) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: var(--radius-md) !important;
+    box-shadow: none !important;
+  }
+  .leaflet-control-zoom a {
+    background: var(--background) !important;
+    color: var(--primary) !important;
+    border-color: var(--border) !important;
+  }
+  .leaflet-control-zoom a:hover {
+    background: var(--muted) !important;
+  }
+  .leaflet-control-layers-expanded {
+    padding: 10px 14px !important;
+    font-family: var(--font-mono);
+    color: var(--foreground) !important;
+    background: var(--background) !important;
+  }
+  .leaflet-control-layers-base label > div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 0;
+    cursor: pointer;
+  }
+  .leaflet-control-layers-base label span {
+    color: var(--foreground) !important;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+  .leaflet-control-layers-selector {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 11px;
+    height: 11px;
+    margin: 0;
+    flex-shrink: 0;
+    border-radius: 50%;
+    border: 1.5px solid var(--foreground);
+    background: transparent;
+  }
+  .leaflet-control-layers-selector:checked {
+    border-color: var(--primary);
+    background: var(--primary);
+    box-shadow: var(--glow);
   }
 
   .crt-screen {
