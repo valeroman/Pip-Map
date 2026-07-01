@@ -1,0 +1,105 @@
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+
+// ── Data ────────────────────────────────────────────────────────────────────
+type MemberStatus = "ACTIVO" | "INACTIVO" | "ALERTA" | "PELIGRO"
+
+const MEMBERS: {
+  id: number
+  name: string
+  status: MemberStatus
+  lastSeen: string
+  lat: number
+  lng: number
+}[] = [
+  { id: 1, name: "VAULT DWELLER #001", status: "ACTIVO",   lastSeen: "00:02:14", lat: 19.4326, lng: -99.1332 },
+  { id: 2, name: "VAULT DWELLER #042", status: "INACTIVO", lastSeen: "01:14:00", lat: 19.428,  lng: -99.141  },
+  { id: 3, name: "VAULT DWELLER #013", status: "ALERTA",   lastSeen: "00:00:31", lat: 19.435,  lng: -99.129  },
+  { id: 4, name: "RAIDER PETE",        status: "PELIGRO",  lastSeen: "00:00:05", lat: 19.44,   lng: -99.125  },
+  { id: 5, name: "VAULT DWELLER #007", status: "ACTIVO",   lastSeen: "00:08:42", lat: 19.431,  lng: -99.137  },
+]
+
+type EventSeverity = "PELIGRO" | "ALERTA" | "INFO" | "INACTIVO"
+
+const EVENTS: {
+  id: number
+  severity: EventSeverity
+  message: string
+  time: string
+}[] = [
+  { id: 1, severity: "PELIGRO",  message: "RAIDER PETE detectado en sector 7-G",             time: "00:00:05" },
+  { id: 2, severity: "ALERTA",   message: "#013 señal débil — posible interferencia",         time: "00:00:31" },
+  { id: 3, severity: "INFO",     message: "#001 regresó al perímetro",                        time: "00:02:14" },
+  { id: 4, severity: "INACTIVO", message: "#042 sin señal — última posición guardada",        time: "01:14:00" },
+  { id: 5, severity: "INFO",     message: "Grupo inicializado. 5 unidades rastreadas",        time: "02:00:00" },
+]
+
+const MAP_CENTER = { lat: 19.4334, lng: -99.1331 }
+const MAP_ZOOM = 14
+
+// ── Status badge (mismo vocabulario que app/page.tsx) ───────────────────────
+const STATUS_PRIORITY: MemberStatus[] = ["PELIGRO", "ALERTA", "INACTIVO", "ACTIVO"]
+const STATUS_META: Record<MemberStatus, { cls: string; label: string }> = {
+  ACTIVO:   { cls: "pip-badge-activo",   label: "ACTIVO"   },
+  INACTIVO: { cls: "pip-badge-inactivo", label: "INACTIVO" },
+  ALERTA:   { cls: "pip-badge-alerta",   label: "ALERTA"   },
+  PELIGRO:  { cls: "pip-badge-peligro",  label: "PELIGRO"  },
+}
+
+function PipBadge({ status }: { status: MemberStatus }) {
+  const m = STATUS_META[status]
+  return (
+    <span className={`pip-badge ${m.cls}`}>
+      <span className="pip-badge-dot" />
+      {m.label}
+    </span>
+  )
+}
+
+function overallStatus(): MemberStatus {
+  return STATUS_PRIORITY.find(s => MEMBERS.some(m => m.status === s)) ?? "ACTIVO"
+}
+
+// ── Page ─────────────────────────────────────────────────────────────────────
+export default function DashboardPage() {
+  return (
+    <div className="min-h-screen flex flex-col">
+
+      {/* ── HEADER ─────────────────────────────────────────────────────────── */}
+      <header className="border-b border-border px-6 py-3 flex items-center justify-between">
+        <span className="pip-display crt-glow" style={{ fontSize: "1.6rem", letterSpacing: ".2em" }}>
+          CENTRO DE MONITOREO
+        </span>
+        <PipBadge status={overallStatus()} />
+      </header>
+
+      {/* ── BODY — 3 COLUMNAS ─────────────────────────────────────────────── */}
+      <div className="flex flex-1 gap-4 p-4 min-h-0">
+
+        {/* Panel izquierdo — Miembros */}
+        <Card className="w-80 shrink-0 clip-chamfer">
+          <CardHeader>
+            <CardTitle className="pip-panel-header">▶ UNIDADES RASTREADAS</CardTitle>
+          </CardHeader>
+          <CardContent />
+        </Card>
+
+        {/* Panel central — Mapa */}
+        <Card className="flex-1 clip-chamfer">
+          <CardHeader>
+            <CardTitle className="pip-panel-header">▶ MAPA TÁCTICO</CardTitle>
+          </CardHeader>
+          <CardContent />
+        </Card>
+
+        {/* Panel derecho — Alertas/Eventos */}
+        <Card className="w-80 shrink-0 clip-chamfer">
+          <CardHeader>
+            <CardTitle className="pip-panel-header">▶ LOG DE EVENTOS</CardTitle>
+          </CardHeader>
+          <CardContent />
+        </Card>
+
+      </div>
+    </div>
+  )
+}
