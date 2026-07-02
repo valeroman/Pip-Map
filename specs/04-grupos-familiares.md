@@ -1,7 +1,7 @@
 ---
 id: 04-grupos-familiares
 title: Grupos familiares — crear, unirse y ver miembros
-state: Implementado
+state: Implemencual spec viene ahoratado
 date: 2026-07-02
 objective: Permitir que un usuario autenticado sin grupo cree uno nuevo o se una a uno existente con código de invitación (RPCs create_group/join_group), y mostrar en el dashboard la lista real de miembros del grupo.
 dependencies: 03-auth-supabase
