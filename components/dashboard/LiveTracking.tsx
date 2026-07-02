@@ -49,14 +49,18 @@ function deterministicOffset(userId: string) {
   return { lat: Math.sin(angle) * radius, lng: Math.cos(angle) * radius }
 }
 
-function memberStatus(updatedAt: string | null): Status {
-  if (!updatedAt) return "SIN_SENAL"
-  const age = Date.now() - new Date(updatedAt).getTime()
+// `now` llega como parámetro (en vez de leer Date.now() acá adentro) para que
+// el primer render del cliente (antes del useEffect que lo inicializa) coincida
+// byte a byte con el HTML de SSR — evita mismatches de hidratación por texto
+// dependiente del tiempo (ej. "hace 0s" en el server vs "hace 1s" al hidratar).
+function memberStatus(updatedAt: string | null, now: number | null): Status {
+  if (now === null || !updatedAt) return "SIN_SENAL"
+  const age = now - new Date(updatedAt).getTime()
   return age < ACTIVE_WINDOW_MS ? "ACTIVO" : "INACTIVO"
 }
 
-function relativeTime(iso: string): string {
-  const seconds = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000))
+function relativeTime(iso: string, now: number): string {
+  const seconds = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 1000))
   if (seconds < 60) return `hace ${seconds}s`
   const minutes = Math.floor(seconds / 60)
   if (minutes < 60) return `hace ${minutes}m`
@@ -87,11 +91,16 @@ export function LiveTracking({
   currentUserId: string
 }) {
   const [members, setMembers] = useState<GroupMemberLocation[]>(initialMembers)
-  const [, setStatusTick] = useState(0)
+  const [now, setNow] = useState<number | null>(null)
 
   useEffect(() => {
-    const interval = setInterval(() => setStatusTick(t => t + 1), STATUS_REFRESH_MS)
-    return () => clearInterval(interval)
+    const update = () => setNow(Date.now())
+    const timeout = setTimeout(update, 0)
+    const interval = setInterval(update, STATUS_REFRESH_MS)
+    return () => {
+      clearTimeout(timeout)
+      clearInterval(interval)
+    }
   }, [])
 
   // Simulación de la posición propia — arranca desde la última fila conocida
@@ -198,7 +207,7 @@ export function LiveTracking({
     .map((m, index) => ({
       id: index,
       name: m.name,
-      status: memberStatus(m.updatedAt) === "ACTIVO" ? "ACTIVO" : "INACTIVO",
+      status: memberStatus(m.updatedAt, now) === "ACTIVO" ? "ACTIVO" : "INACTIVO",
       lat: m.lat!,
       lng: m.lng!,
       trail: m.trail,
@@ -223,7 +232,7 @@ export function LiveTracking({
               </TableHeader>
               <TableBody>
                 {members.map(m => {
-                  const status = memberStatus(m.updatedAt)
+                  const status = memberStatus(m.updatedAt, now)
                   return (
                     <TableRow key={m.userId}>
                       <TableCell className="whitespace-normal break-words px-1 py-1.5 text-[11px] leading-tight">
@@ -236,7 +245,7 @@ export function LiveTracking({
                         <StatusCell status={status} />
                       </TableCell>
                       <TableCell className="px-1 py-1.5 text-[11px] text-muted-foreground">
-                        {status === "SIN_SENAL" ? "—" : relativeTime(m.updatedAt!)}
+                        {status === "SIN_SENAL" || now === null ? "—" : relativeTime(m.updatedAt!, now)}
                       </TableCell>
                     </TableRow>
                   )

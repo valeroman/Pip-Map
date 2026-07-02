@@ -152,7 +152,7 @@ export type MapMember = {
    Verificación manual: probar con dos puntos conocidos que `bearing`/`distanceMeters` devuelvan valores sensatos.
 
 3. **Reducir el vocabulario de estado y agregar `trail` a `MapPanel.tsx`/`MapPanelInner.tsx`**
-   `MapMemberStatus` pasa a `"ACTIVO" | "INACTIVO"`. `MapMember` gana el campo `trail: [number, number][]`. En `MapPanelInner.tsx` se agrega un `<Polyline positions={m.trail} pathOptions={{ color: MARKER_COLOR[m.status], weight: 2, opacity: 0.6 }} />` por miembro (solo si `trail.length >= 2`), y el `<Marker>` existente pasa a tener una transición CSS suave de posición.
+   `MapMemberStatus` pasa a `"ACTIVO" | "INACTIVO"`. `MapMember` gana el campo `trail: [number, number][]`. En `MapPanelInner.tsx` se agrega un `<Polyline positions={m.trail} pathOptions={{ color: MARKER_COLOR[m.status], weight: 4, opacity: 0.6 }} />` por miembro (solo si `trail.length >= 2`), y el `<Marker>` existente pasa a tener una transición CSS suave de posición.
    El mapa sigue funcionando con `MOCK_MAP_MEMBERS` en este paso (se le agrega `trail: []` al mock para no romper tipos).
 
 4. **Crear `components/dashboard/LiveTracking.tsx` (client component)**

@@ -92,7 +92,7 @@ export default function MapPanelInner({
             <Polyline
               key={`trail-${m.id}`}
               positions={m.trail}
-              pathOptions={{ color: MARKER_COLOR[m.status], weight: 2, opacity: 0.6 }}
+              pathOptions={{ color: MARKER_COLOR[m.status], weight: 4, opacity: 0.6 }}
             />
           ))}
         {members.map(m => (
