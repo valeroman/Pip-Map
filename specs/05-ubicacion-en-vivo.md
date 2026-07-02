@@ -98,15 +98,21 @@ supabase
   .subscribe();
 ```
 
-**Query inicial de miembros (server, join a `live_locations`):**
+**Query inicial de miembros (server):**
+
+> **Corrección hecha en el paso 5 (verificado contra Supabase real):** no existe foreign key entre `group_members` y `live_locations`, así que el embed `live_locations(...)` de la versión original de este documento falla con `PGRST200: Could not find a relationship`. Se resuelve con dos queries separadas (igual patrón que ya se usaba para `location_history`) combinadas en memoria por `user_id`.
 
 ```ts
-supabase
+const { data: members } = await supabase
   .from("group_members")
-  .select(
-    "user_id, joined_at, profiles(display_name), live_locations(lat, lng, heading, updated_at)",
-  )
+  .select("user_id, joined_at, profiles(display_name)")
   .eq("group_id", groupId);
+
+const { data: locations } = await supabase
+  .from("live_locations")
+  .select("user_id, lat, lng, heading, updated_at")
+  .eq("group_id", groupId);
+// combinar por user_id en memoria
 ```
 
 **Query inicial de trayectoria reciente (server, últimos 5 minutos, agrupada por `user_id` en memoria):**
