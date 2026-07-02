@@ -1,7 +1,7 @@
 ---
 id: 04-grupos-familiares
 title: Grupos familiares — crear, unirse y ver miembros
-state: Aprobado
+state: Implementado
 date: 2026-07-02
 objective: Permitir que un usuario autenticado sin grupo cree uno nuevo o se una a uno existente con código de invitación (RPCs create_group/join_group), y mostrar en el dashboard la lista real de miembros del grupo.
 dependencies: 03-auth-supabase
@@ -125,20 +125,20 @@ supabase
 
 ## Acceptance criteria
 
-- [ ] Componente shadcn `Tabs` instalado en `components/ui/`
-- [ ] Usuario autenticado sin grupo que accede a `/dashboard` es redirigido a `/grupo`
-- [ ] Usuario autenticado con grupo que accede a `/grupo` es redirigido a `/dashboard`
-- [ ] `/grupo` tiene tema Fallout/Pip-Boy (scanlines, vignette, paleta verde-fósforo) igual que `/login` y `/registro`
-- [ ] Tab "Crear grupo": completar nombre y enviar crea una fila en `groups` (verificable en Supabase) con el usuario como `owner_id`
-- [ ] Tras crear el grupo, se muestra el `join_code` en pantalla antes de ir al dashboard
-- [ ] Crear un grupo también crea automáticamente la fila del creador en `group_members`
-- [ ] Tab "Unirse": el input fuerza mayúsculas mientras se tipea
-- [ ] Unirse con un código válido crea la fila en `group_members` y redirige a `/dashboard`
-- [ ] Unirse con un código inválido o expirado muestra el error inline "Código inválido o expirado", sin redirigir
-- [ ] Panel izquierdo de `/dashboard` muestra los miembros reales del grupo (nombre desde `profiles.display_name`), no el mock
-- [ ] El miembro cuyo `user_id` coincide con `owner_id` del grupo tiene badge "OWNER" en la tabla
-- [ ] Columnas ESTADO y ÚLTIMA SEÑAL muestran placeholder fijo "SIN DATOS" (no datos mock previos, no error)
-- [ ] Con dos usuarios distintos (uno crea, otro se une con el código), el dashboard de ambos muestra a los dos miembros
+- [x] Componente shadcn `Tabs` instalado en `components/ui/`
+- [x] Usuario autenticado sin grupo que accede a `/dashboard` es redirigido a `/grupo`
+- [x] Usuario autenticado con grupo que accede a `/grupo` es redirigido a `/dashboard`
+- [x] `/grupo` tiene tema Fallout/Pip-Boy (scanlines, vignette, paleta verde-fósforo) igual que `/login` y `/registro`
+- [x] Tab "Crear grupo": completar nombre y enviar crea una fila en `groups` (verificable en Supabase) con el usuario como `owner_id`
+- [x] Tras crear el grupo, se muestra el `join_code` en pantalla antes de ir al dashboard
+- [x] Crear un grupo también crea automáticamente la fila del creador en `group_members`
+- [x] Tab "Unirse": el input fuerza mayúsculas mientras se tipea
+- [x] Unirse con un código válido crea la fila en `group_members` y redirige a `/dashboard`
+- [x] Unirse con un código inválido o expirado muestra el error inline "Código inválido o expirado", sin redirigir
+- [x] Panel izquierdo de `/dashboard` muestra los miembros reales del grupo (nombre desde `profiles.display_name`), no el mock
+- [x] El miembro cuyo `user_id` coincide con `owner_id` del grupo tiene badge "OWNER" en la tabla
+- [x] Columnas ESTADO y ÚLTIMA SEÑAL muestran placeholder fijo "SIN DATOS" (no datos mock previos, no error)
+- [x] Con dos usuarios distintos (uno crea, otro se une con el código), el dashboard de ambos muestra a los dos miembros
 
 ---
 
@@ -164,3 +164,4 @@ supabase
 | El mensaje de error de `join_group` (`raise exception 'Código inválido o expirado'`) puede llegar envuelto en un formato distinto vía `supabase-js` (ej. con prefijo)      | Verificar en el paso 4 del plan el `error.message` real devuelto y limpiarlo si hace falta antes de mostrarlo al usuario                     |
 | El componente `Tabs` de shadcn no trae el estilo Fallout por defecto                                                                                                       | Aplicar clases/overrides de `globals.fallout.css` al integrarlo en el paso 3, igual que se hizo con `Alert` en `02-dashboard-control-center` |
 | Si dos usuarios se unen al mismo grupo casi simultáneamente, `on conflict do nothing` en `join_group` evita duplicados, pero no hay manejo especial en la UI para ese caso | No requiere mitigación adicional — el `on conflict do nothing` ya lo cubre a nivel de datos                                                  |
+| El embed `profiles(display_name)` sobre `group_members` fallaba con `PGRST200`: `group_members.user_id` solo tenía FK hacia `auth.users`, no hacia `profiles`, y PostgREST necesita una FK directa para resolver el join implícito | Se agregó en Supabase una segunda FK sobre la misma columna: `ALTER TABLE group_members ADD CONSTRAINT group_members_profile_fkey FOREIGN KEY (user_id) REFERENCES profiles(id);` (coexiste con la FK a `auth.users`, ambas válidas porque `profiles.id = auth.users.id`) |

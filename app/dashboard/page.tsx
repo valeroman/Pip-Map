@@ -91,27 +91,32 @@ async function getGroupMembers(): Promise<GroupMember[]> {
 
   if (!user) return []
 
-  const { data: membership } = await supabase
+  const { data: membership, error: membershipError } = await supabase
     .from("group_members")
     .select("group_id")
     .eq("user_id", user.id)
     .limit(1)
     .maybeSingle()
 
+  if (membershipError) console.error("[dashboard] group_members (self):", membershipError.message)
   if (!membership) return []
 
   const groupId = membership.group_id
 
-  const { data: group } = await supabase
+  const { data: group, error: groupError } = await supabase
     .from("groups")
     .select("id, owner_id, name")
     .eq("id", groupId)
     .single()
 
-  const { data: members } = await supabase
+  if (groupError) console.error("[dashboard] groups:", groupError.message)
+
+  const { data: members, error: membersError } = await supabase
     .from("group_members")
     .select("user_id, joined_at, profiles(display_name)")
     .eq("group_id", groupId)
+
+  if (membersError) console.error("[dashboard] group_members (list):", membersError.message)
 
   return (members ?? []).map((m) => {
     const profile = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles
