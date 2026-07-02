@@ -15,6 +15,10 @@ export default function GrupoPage() {
   const [error, setError] = useState<string | null>(null)
   const [createdGroup, setCreatedGroup] = useState<CreatedGroup | null>(null)
 
+  const [code, setCode] = useState("")
+  const [joinLoading, setJoinLoading] = useState(false)
+  const [joinError, setJoinError] = useState<string | null>(null)
+
   async function handleCrear(e: FormEvent) {
     e.preventDefault()
     setError(null)
@@ -36,6 +40,28 @@ export default function GrupoPage() {
 
     const row = Array.isArray(data) ? data[0] : data
     setCreatedGroup(row as CreatedGroup)
+  }
+
+  async function handleUnirse(e: FormEvent) {
+    e.preventDefault()
+    setJoinError(null)
+
+    if (!code.trim()) {
+      setJoinError("Ingresá un código de invitación.")
+      return
+    }
+
+    setJoinLoading(true)
+    const supabase = createClient()
+    const { error } = await supabase.rpc("join_group", { p_code: code.trim() })
+    setJoinLoading(false)
+
+    if (error) {
+      setJoinError(error.message)
+      return
+    }
+
+    router.push("/dashboard")
   }
 
   if (createdGroup) {
@@ -101,7 +127,31 @@ export default function GrupoPage() {
           </TabsContent>
 
           <TabsContent value="unirse">
-            <p className="text-sm text-muted-foreground pt-4">Próximamente.</p>
+            <form onSubmit={handleUnirse} className="space-y-5 pt-4">
+              <div className="space-y-1">
+                <label htmlFor="code" className="text-xs text-muted-foreground" style={{ letterSpacing: ".1em" }}>
+                  CÓDIGO DE INVITACIÓN
+                </label>
+                <input
+                  id="code"
+                  className="pip-input"
+                  placeholder="ABCD12"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.toUpperCase())}
+                  required
+                />
+              </div>
+
+              {joinError && (
+                <p className="text-sm" style={{ color: "var(--destructive)" }}>
+                  {joinError}
+                </p>
+              )}
+
+              <Button type="submit" disabled={joinLoading} className="w-full">
+                {joinLoading ? "UNIÉNDOSE..." : "UNIRME AL GRUPO"}
+              </Button>
+            </form>
           </TabsContent>
         </Tabs>
       </div>
