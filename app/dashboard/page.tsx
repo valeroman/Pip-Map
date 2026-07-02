@@ -20,16 +20,17 @@ type MemberStatus = "ACTIVO" | "INACTIVO" | "ALERTA" | "PELIGRO"
 const MOCK_MAP_MEMBERS: {
   id: number
   name: string
-  status: MemberStatus
+  status: "ACTIVO" | "INACTIVO"
   lastSeen: string
   lat: number
   lng: number
+  trail: [number, number][]
 }[] = [
-  { id: 1, name: "VAULT DWELLER #001", status: "ACTIVO",   lastSeen: "00:02:14", lat: 19.4326, lng: -99.1332 },
-  { id: 2, name: "VAULT DWELLER #042", status: "INACTIVO", lastSeen: "01:14:00", lat: 19.428,  lng: -99.141  },
-  { id: 3, name: "VAULT DWELLER #013", status: "ALERTA",   lastSeen: "00:00:31", lat: 19.435,  lng: -99.129  },
-  { id: 4, name: "RAIDER PETE",        status: "PELIGRO",  lastSeen: "00:00:05", lat: 19.44,   lng: -99.125  },
-  { id: 5, name: "VAULT DWELLER #007", status: "ACTIVO",   lastSeen: "00:08:42", lat: 19.431,  lng: -99.137  },
+  { id: 1, name: "VAULT DWELLER #001", status: "ACTIVO",   lastSeen: "00:02:14", lat: 19.4326, lng: -99.1332, trail: [] },
+  { id: 2, name: "VAULT DWELLER #042", status: "INACTIVO", lastSeen: "01:14:00", lat: 19.428,  lng: -99.141,  trail: [] },
+  { id: 3, name: "VAULT DWELLER #013", status: "INACTIVO", lastSeen: "00:00:31", lat: 19.435,  lng: -99.129,  trail: [] },
+  { id: 4, name: "RAIDER PETE",        status: "ACTIVO",   lastSeen: "00:00:05", lat: 19.44,   lng: -99.125,  trail: [] },
+  { id: 5, name: "VAULT DWELLER #007", status: "ACTIVO",   lastSeen: "00:08:42", lat: 19.431,  lng: -99.137,  trail: [] },
 ]
 
 type EventSeverity = "PELIGRO" | "ALERTA" | "INFO" | "INACTIVO"

@@ -2,15 +2,13 @@
 
 import "leaflet/dist/leaflet.css"
 import L from "leaflet"
-import { LayersControl, MapContainer, Marker, TileLayer, ZoomControl } from "react-leaflet"
+import { LayersControl, MapContainer, Marker, Polyline, TileLayer, ZoomControl } from "react-leaflet"
 
 import type { MapMember, MapMemberStatus } from "./MapPanel"
 
 const MARKER_COLOR: Record<MapMemberStatus, string> = {
   ACTIVO: "var(--primary)",
   INACTIVO: "var(--muted-foreground)",
-  ALERTA: "var(--warning)",
-  PELIGRO: "var(--destructive)",
 }
 
 function markerIcon(status: MapMemberStatus) {
@@ -88,6 +86,15 @@ export default function MapPanelInner({
             />
           </LayersControl.BaseLayer>
         </LayersControl>
+        {members
+          .filter(m => m.trail.length >= 2)
+          .map(m => (
+            <Polyline
+              key={`trail-${m.id}`}
+              positions={m.trail}
+              pathOptions={{ color: MARKER_COLOR[m.status], weight: 2, opacity: 0.6 }}
+            />
+          ))}
         {members.map(m => (
           <Marker key={m.id} position={[m.lat, m.lng]} icon={markerIcon(m.status)} title={m.name} />
         ))}

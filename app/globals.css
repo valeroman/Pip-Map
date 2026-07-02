@@ -253,6 +253,14 @@
     border: 2px solid var(--background);
   }
 
+  /* ── Transición suave de posición — Leaflet reposiciona el marcador
+     seteando `transform` en el wrapper `.leaflet-marker-icon`; animar esa
+     propiedad con CSS evita el salto instantáneo entre updates de Realtime
+     sin sumar una librería de animación ── */
+  .pip-map-tint .leaflet-marker-icon {
+    transition: transform 1s linear;
+  }
+
   /* ── Controles de Leaflet (zoom, selector de capas) con el mismo tema
      oscuro/verde-fósforo del resto del dashboard ── */
   .leaflet-control-zoom,

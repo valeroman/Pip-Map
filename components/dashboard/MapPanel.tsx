@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic"
 
-export type MapMemberStatus = "ACTIVO" | "INACTIVO" | "ALERTA" | "PELIGRO"
+export type MapMemberStatus = "ACTIVO" | "INACTIVO"
 
 export type MapMember = {
   id: number
@@ -10,6 +10,7 @@ export type MapMember = {
   status: MapMemberStatus
   lat: number
   lng: number
+  trail: [number, number][]
 }
 
 // Leaflet toca `window`/`document` al importarse, así que el mapa real

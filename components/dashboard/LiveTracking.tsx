@@ -1,0 +1,261 @@
+"use client"
+
+import { useEffect, useState } from "react"
+
+import { Badge } from "@/components/ui/badge"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { MapPanel, type MapMember } from "@/components/dashboard/MapPanel"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { bearing, distanceMeters, randomDelta } from "@/lib/geo"
+import { createClient } from "@/lib/supabase/client"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+
+export type GroupMemberLocation = {
+  userId: string
+  name: string
+  isOwner: boolean
+  lat: number | null
+  lng: number | null
+  heading: number | null
+  updatedAt: string | null
+  trail: [number, number][]
+}
+
+const MAP_CENTER = { lat: 19.4334, lng: -99.1331 }
+const MAP_ZOOM = 14
+const TICK_MS = 3000
+const ACTIVE_WINDOW_MS = 2 * 60 * 1000
+const TRAIL_MAX = 50
+const STATUS_REFRESH_MS = 15000
+
+type Status = "ACTIVO" | "INACTIVO" | "SIN_SENAL"
+
+// Offset determinístico (no random) para que el origen del random walk no
+// se solape entre usuarios de prueba que arrancan sin fila en live_locations.
+function deterministicOffset(userId: string) {
+  let hash = 0
+  for (let i = 0; i < userId.length; i++) {
+    hash = (hash * 31 + userId.charCodeAt(i)) | 0
+  }
+  const angle = ((hash % 360) + 360) % 360 * (Math.PI / 180)
+  const radius = 0.003
+  return { lat: Math.sin(angle) * radius, lng: Math.cos(angle) * radius }
+}
+
+function memberStatus(updatedAt: string | null): Status {
+  if (!updatedAt) return "SIN_SENAL"
+  const age = Date.now() - new Date(updatedAt).getTime()
+  return age < ACTIVE_WINDOW_MS ? "ACTIVO" : "INACTIVO"
+}
+
+function relativeTime(iso: string): string {
+  const seconds = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000))
+  if (seconds < 60) return `hace ${seconds}s`
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `hace ${minutes}m`
+  const hours = Math.floor(minutes / 60)
+  return `hace ${hours}h`
+}
+
+function StatusCell({ status }: { status: Status }) {
+  if (status === "SIN_SENAL") {
+    return <span className="text-muted-foreground">SIN SEÑAL</span>
+  }
+  const cls = status === "ACTIVO" ? "pip-badge-activo" : "pip-badge-inactivo"
+  return (
+    <span className={`pip-badge ${cls}`}>
+      <span className="pip-badge-dot" />
+      {status}
+    </span>
+  )
+}
+
+export function LiveTracking({
+  initialMembers,
+  groupId,
+  currentUserId,
+}: {
+  initialMembers: GroupMemberLocation[]
+  groupId: string
+  currentUserId: string
+}) {
+  const [members, setMembers] = useState<GroupMemberLocation[]>(initialMembers)
+  const [, setStatusTick] = useState(0)
+
+  useEffect(() => {
+    const interval = setInterval(() => setStatusTick(t => t + 1), STATUS_REFRESH_MS)
+    return () => clearInterval(interval)
+  }, [])
+
+  // Simulación de la posición propia — arranca desde la última fila conocida
+  // en live_locations (initialMembers), o desde MAP_CENTER + offset por user_id.
+  useEffect(() => {
+    const self = initialMembers.find(m => m.userId === currentUserId)
+    const origin =
+      self?.lat != null && self?.lng != null
+        ? { lat: self.lat, lng: self.lng }
+        : (() => {
+            const offset = deterministicOffset(currentUserId)
+            return { lat: MAP_CENTER.lat + offset.lat, lng: MAP_CENTER.lng + offset.lng }
+          })()
+
+    const posRef = { current: origin }
+    const supabase = createClient()
+
+    const interval = setInterval(async () => {
+      const prev = posRef.current
+      const next = { lat: prev.lat + randomDelta(), lng: prev.lng + randomDelta() }
+      const heading = bearing(prev, next)
+      const speed = distanceMeters(prev, next) / (TICK_MS / 1000)
+      const now = new Date().toISOString()
+      posRef.current = next
+
+      const { error: upsertError } = await supabase
+        .from("live_locations")
+        .upsert(
+          {
+            group_id: groupId,
+            user_id: currentUserId,
+            lat: next.lat,
+            lng: next.lng,
+            heading,
+            speed,
+            sharing: true,
+            updated_at: now,
+          },
+          { onConflict: "group_id,user_id" },
+        )
+      if (upsertError) console.error("[live-tracking] upsert live_locations:", upsertError.message)
+
+      const { error: historyError } = await supabase.from("location_history").insert({
+        group_id: groupId,
+        user_id: currentUserId,
+        lat: next.lat,
+        lng: next.lng,
+        created_at: now,
+      })
+      if (historyError) console.error("[live-tracking] insert location_history:", historyError.message)
+    }, TICK_MS)
+
+    return () => clearInterval(interval)
+  }, [groupId, currentUserId, initialMembers])
+
+  // Suscripción Realtime — actualiza posición + trail de cualquier miembro del grupo.
+  useEffect(() => {
+    const supabase = createClient()
+
+    const channel = supabase
+      .channel(`live_locations:${groupId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "live_locations",
+          filter: `group_id=eq.${groupId}`,
+        },
+        payload => {
+          const row = payload.new as {
+            user_id: string
+            lat: number
+            lng: number
+            heading: number | null
+            updated_at: string
+          }
+
+          setMembers(prev =>
+            prev.map(m =>
+              m.userId === row.user_id
+                ? {
+                    ...m,
+                    lat: row.lat,
+                    lng: row.lng,
+                    heading: row.heading,
+                    updatedAt: row.updated_at,
+                    trail: [...m.trail, [row.lat, row.lng] as [number, number]].slice(-TRAIL_MAX),
+                  }
+                : m,
+            ),
+          )
+        },
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [groupId])
+
+  const mapMembers: MapMember[] = members
+    .filter(m => m.lat != null && m.lng != null)
+    .map((m, index) => ({
+      id: index,
+      name: m.name,
+      status: memberStatus(m.updatedAt) === "ACTIVO" ? "ACTIVO" : "INACTIVO",
+      lat: m.lat!,
+      lng: m.lng!,
+      trail: m.trail,
+    }))
+
+  return (
+    <>
+      {/* Panel izquierdo — Miembros */}
+      <Card className="w-96 shrink-0 clip-chamfer">
+        <CardHeader>
+          <CardTitle className="pip-panel-header">▶ UNIDADES RASTREADAS</CardTitle>
+        </CardHeader>
+        <CardContent className="flex-1 overflow-hidden">
+          <ScrollArea className="h-full pr-2">
+            <Table className="table-fixed">
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="h-auto whitespace-normal px-1 py-1.5 text-[10px] leading-tight">UNIDAD</TableHead>
+                  <TableHead className="h-auto w-[104px] whitespace-normal px-1 py-1.5 text-[10px] leading-tight">ESTADO</TableHead>
+                  <TableHead className="h-auto w-[70px] whitespace-normal px-1 py-1.5 text-[10px] leading-tight">ÚLTIMA SEÑAL</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {members.map(m => {
+                  const status = memberStatus(m.updatedAt)
+                  return (
+                    <TableRow key={m.userId}>
+                      <TableCell className="whitespace-normal break-words px-1 py-1.5 text-[11px] leading-tight">
+                        {m.name}
+                        {m.isOwner && (
+                          <Badge className="ml-1.5 px-1.5 py-0 text-[9px] align-middle">OWNER</Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="px-1 py-1.5 text-[11px]">
+                        <StatusCell status={status} />
+                      </TableCell>
+                      <TableCell className="px-1 py-1.5 text-[11px] text-muted-foreground">
+                        {status === "SIN_SENAL" ? "—" : relativeTime(m.updatedAt!)}
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </ScrollArea>
+        </CardContent>
+      </Card>
+
+      {/* Panel central — Mapa */}
+      <Card className="flex-1 clip-chamfer">
+        <CardHeader>
+          <CardTitle className="pip-panel-header">▶ MAPA TÁCTICO</CardTitle>
+        </CardHeader>
+        <CardContent className="flex-1 overflow-hidden p-0">
+          <MapPanel members={mapMembers} center={MAP_CENTER} zoom={MAP_ZOOM} />
+        </CardContent>
+      </Card>
+    </>
+  )
+}
