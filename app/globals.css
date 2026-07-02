@@ -256,9 +256,11 @@
   /* ── Transición suave de posición — Leaflet reposiciona el marcador
      seteando `transform` en el wrapper `.leaflet-marker-icon`; animar esa
      propiedad con CSS evita el salto instantáneo entre updates de Realtime
-     sin sumar una librería de animación ── */
+     sin sumar una librería de animación. Duración corta (no los 3s del tick)
+     para que no se note desfasada contra la Polyline, que se redibuja al
+     instante (SVG, sin transición) apenas llega el punto nuevo ── */
   .pip-map-tint .leaflet-marker-icon {
-    transition: transform 1s linear;
+    transition: transform 0.4s linear;
   }
 
   /* ── Controles de Leaflet (zoom, selector de capas) con el mismo tema

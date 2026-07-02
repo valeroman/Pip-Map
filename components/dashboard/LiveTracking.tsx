@@ -34,6 +34,10 @@ const TICK_MS = 3000
 const ACTIVE_WINDOW_MS = 2 * 60 * 1000
 const TRAIL_MAX = 50
 const STATUS_REFRESH_MS = 15000
+// Debe matchear la duración de `transition` en `.pip-map-tint .leaflet-marker-icon`
+// (app/globals.css) — el punto nuevo se agrega a la trayectoria recién cuando
+// el marcador termina de planear ahí, para que la línea no se vea "adelantada".
+const MARKER_TRANSITION_MS = 400
 
 type Status = "ACTIVO" | "INACTIVO" | "SIN_SENAL"
 
@@ -159,46 +163,62 @@ export function LiveTracking({
   // Suscripción Realtime — actualiza posición + trail de cualquier miembro del grupo.
   useEffect(() => {
     const supabase = createClient()
+    let channel: ReturnType<typeof supabase.channel> | null = null
+    let cancelled = false
 
-    const channel = supabase
-      .channel(`live_locations:${groupId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "live_locations",
-          filter: `group_id=eq.${groupId}`,
-        },
-        payload => {
-          const row = payload.new as {
-            user_id: string
-            lat: number
-            lng: number
-            heading: number | null
-            updated_at: string
-          }
+    // El WebSocket de Realtime puede conectar antes de que la sesión termine de
+    // hidratarse desde las cookies; si eso pasa, el canal se autentica como
+    // `anon` y las policies de `authenticated` bloquean todos los eventos sin
+    // error visible. Se fuerza el token de la sesión actual antes de suscribirse.
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (cancelled) return
+      if (session) supabase.realtime.setAuth(session.access_token)
 
-          setMembers(prev =>
-            prev.map(m =>
-              m.userId === row.user_id
-                ? {
-                    ...m,
-                    lat: row.lat,
-                    lng: row.lng,
-                    heading: row.heading,
-                    updatedAt: row.updated_at,
-                    trail: [...m.trail, [row.lat, row.lng] as [number, number]].slice(-TRAIL_MAX),
-                  }
-                : m,
-            ),
-          )
-        },
-      )
-      .subscribe()
+      channel = supabase
+        .channel(`live_locations:${groupId}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "live_locations",
+            filter: `group_id=eq.${groupId}`,
+          },
+          payload => {
+            const row = payload.new as {
+              user_id: string
+              lat: number
+              lng: number
+              heading: number | null
+              updated_at: string
+            }
+
+            setMembers(prev =>
+              prev.map(m =>
+                m.userId === row.user_id
+                  ? { ...m, lat: row.lat, lng: row.lng, heading: row.heading, updatedAt: row.updated_at }
+                  : m,
+              ),
+            )
+
+            setTimeout(() => {
+              if (cancelled) return
+              setMembers(prev =>
+                prev.map(m =>
+                  m.userId === row.user_id
+                    ? { ...m, trail: [...m.trail, [row.lat, row.lng] as [number, number]].slice(-TRAIL_MAX) }
+                    : m,
+                ),
+              )
+            }, MARKER_TRANSITION_MS)
+          },
+        )
+        .subscribe()
+    })
 
     return () => {
-      supabase.removeChannel(channel)
+      cancelled = true
+      if (channel) supabase.removeChannel(channel)
     }
   }, [groupId])
 

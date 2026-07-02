@@ -21,6 +21,15 @@ function markerIcon(status: MapMemberStatus) {
   })
 }
 
+// Un ícono nuevo en cada render hace que Leaflet recree el elemento DOM del
+// marcador (setIcon lo detecta como cambio de ícono), lo que mata cualquier
+// transición CSS en curso — el marcador "aparece" ya en la posición nueva en
+// vez de deslizarse. Se crea una sola instancia por estado y se reutiliza.
+const MARKER_ICONS: Record<MapMemberStatus, L.DivIcon> = {
+  ACTIVO: markerIcon("ACTIVO"),
+  INACTIVO: markerIcon("INACTIVO"),
+}
+
 export default function MapPanelInner({
   members,
   center,
@@ -96,7 +105,7 @@ export default function MapPanelInner({
             />
           ))}
         {members.map(m => (
-          <Marker key={m.id} position={[m.lat, m.lng]} icon={markerIcon(m.status)} title={m.name} />
+          <Marker key={m.id} position={[m.lat, m.lng]} icon={MARKER_ICONS[m.status]} title={m.name} />
         ))}
       </MapContainer>
     </div>

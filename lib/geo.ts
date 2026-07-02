@@ -2,9 +2,11 @@ export type Point = { lat: number; lng: number }
 
 const EARTH_RADIUS_METERS = 6371000
 
-// Paso del random walk en grados — a esta escala (~0.0001-0.0002°, 10-25m)
-// el movimiento es visible en el mapa sin salir del radio del grupo entre ticks.
-const MAX_DELTA_DEG = 0.0002
+// Paso del random walk en grados — a 0.0002° (~22m) el desplazamiento por tick
+// era de 1-2px en pantalla al zoom del dashboard, imperceptible como "movimiento".
+// A esta escala (~0.0006°, ~65m máx. por eje) se ve claramente sin alejarse
+// demasiado del grupo entre ticks de 3s.
+const MAX_DELTA_DEG = 0.0006
 
 export function randomDelta(): number {
   return (Math.random() * 2 - 1) * MAX_DELTA_DEG
