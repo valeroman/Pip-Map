@@ -1,7 +1,7 @@
 ---
 id: 05-ubicacion-en-vivo
 title: Ubicación en vivo
-state: Aprobado
+state: Implementado
 date: 2026-07-02
 objective: Escribir la posición del usuario logueado (simulada por ahora) en `live_locations`, suscribirse a Realtime, y mostrar en el dashboard marcadores reales con su trayectoria (`location_history`) por cada miembro del grupo.
 dependencies: 04-grupos-familiares
@@ -173,22 +173,22 @@ export type MapMember = {
 
 ## Acceptance criteria
 
-- [ ] `lib/geo.ts` existe con `randomDelta`, `bearing`, `distanceMeters`
-- [ ] `MapMemberStatus` solo admite `ACTIVO`/`INACTIVO` en `MapPanel.tsx`/`MapPanelInner.tsx`
-- [ ] Al entrar a `/dashboard`, sin acción manual, arranca la simulación de posición del usuario logueado
-- [ ] Cada ~3s se hace upsert en `live_locations` con `lat`/`lng`/`heading`/`speed`/`updated_at` actualizados
-- [ ] Cada tick también inserta una fila en `location_history` (verificable en Supabase, la cantidad de filas crece)
-- [ ] El marcador del usuario logueado se mueve en el mapa con transición suave (no salto instantáneo), sin recargar la página
-- [ ] Un segundo usuario del mismo grupo, en otra sesión, ve moverse el marcador del primero sin refrescar (vía Realtime)
-- [ ] Al cargar `/dashboard`, cada miembro con historial en los últimos 5 minutos muestra una línea de trayectoria dibujada en el mapa
-- [ ] La línea de trayectoria de cada miembro se extiende en tiempo real a medida que llegan nuevas posiciones, sin volver a consultar `location_history`
-- [ ] La trayectoria de un miembro no supera los 50 puntos (se recorta el extremo más viejo)
-- [ ] Un miembro sin fila nunca en `live_locations` no dibuja marcador ni trayectoria
-- [ ] Columna ESTADO muestra `ACTIVO` si `updated_at` < 2 min, `INACTIVO` si es más viejo, y `SIN SEÑAL` (texto plano) si nunca tuvo fila
-- [ ] Columna ÚLTIMA SEÑAL muestra tiempo relativo desde `updated_at`, o `—` si `SIN SEÑAL`
-- [ ] Al cerrar la pestaña/desloguear, el `setInterval` de simulación se limpia
-- [ ] El panel derecho "LOG DE EVENTOS" sigue mostrando el mock `EVENTS` sin cambios
-- [ ] El tema Fallout/Pip-Boy se mantiene sin regresiones visuales en `/dashboard`
+- [x] `lib/geo.ts` existe con `randomDelta`, `bearing`, `distanceMeters`
+- [x] `MapMemberStatus` solo admite `ACTIVO`/`INACTIVO` en `MapPanel.tsx`/`MapPanelInner.tsx`
+- [x] Al entrar a `/dashboard`, sin acción manual, arranca la simulación de posición del usuario logueado
+- [x] Cada ~3s se hace upsert en `live_locations` con `lat`/`lng`/`heading`/`speed`/`updated_at` actualizados
+- [x] Cada tick también inserta una fila en `location_history` (verificable en Supabase, la cantidad de filas crece)
+- [x] El marcador del usuario logueado se mueve en el mapa con transición suave (no salto instantáneo), sin recargar la página
+- [x] Un segundo usuario del mismo grupo, en otra sesión, ve moverse el marcador del primero sin refrescar (vía Realtime)
+- [x] Al cargar `/dashboard`, cada miembro con historial en los últimos 5 minutos muestra una línea de trayectoria dibujada en el mapa
+- [x] La línea de trayectoria de cada miembro se extiende en tiempo real a medida que llegan nuevas posiciones, sin volver a consultar `location_history`
+- [x] La trayectoria de un miembro no supera los 50 puntos (se recorta el extremo más viejo)
+- [x] Un miembro sin fila nunca en `live_locations` no dibuja marcador ni trayectoria
+- [x] Columna ESTADO muestra `ACTIVO` si `updated_at` < 2 min, `INACTIVO` si es más viejo, y `SIN SEÑAL` (texto plano) si nunca tuvo fila
+- [x] Columna ÚLTIMA SEÑAL muestra tiempo relativo desde `updated_at`, o `—` si `SIN SEÑAL`
+- [x] Al cerrar la pestaña/desloguear, el `setInterval` de simulación se limpia
+- [x] El panel derecho "LOG DE EVENTOS" sigue mostrando el mock `EVENTS` sin cambios
+- [x] El tema Fallout/Pip-Boy se mantiene sin regresiones visuales en `/dashboard`
 
 ---
 

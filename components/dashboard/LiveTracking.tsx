@@ -101,9 +101,13 @@ export function LiveTracking({
     const update = () => setNow(Date.now())
     const timeout = setTimeout(update, 0)
     const interval = setInterval(update, STATUS_REFRESH_MS)
+    // Los navegadores frenan los setInterval de pestañas en segundo plano; al
+    // volver a foco se refresca al toque en vez de esperar al próximo tick.
+    document.addEventListener("visibilitychange", update)
     return () => {
       clearTimeout(timeout)
       clearInterval(interval)
+      document.removeEventListener("visibilitychange", update)
     }
   }, [])
 
