@@ -1,8 +1,10 @@
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { MapPanel } from "@/components/dashboard/MapPanel"
 import { LogoutButton } from "@/components/dashboard/LogoutButton"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { createClient } from "@/lib/supabase/server"
 import {
   Table,
   TableBody,
@@ -12,10 +14,10 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
-// ── Data ────────────────────────────────────────────────────────────────────
+// ── Datos mock — mapa táctico y log de eventos (fuera de scope: 05-ubicacion-en-vivo) ──
 type MemberStatus = "ACTIVO" | "INACTIVO" | "ALERTA" | "PELIGRO"
 
-const MEMBERS: {
+const MOCK_MAP_MEMBERS: {
   id: number
   name: string
   status: MemberStatus
@@ -75,11 +77,56 @@ const SEVERITY_META: Record<EventSeverity, { variant: "default" | "destructive";
 }
 
 function overallStatus(): MemberStatus {
-  return STATUS_PRIORITY.find(s => MEMBERS.some(m => m.status === s)) ?? "ACTIVO"
+  return STATUS_PRIORITY.find(s => MOCK_MAP_MEMBERS.some(m => m.status === s)) ?? "ACTIVO"
+}
+
+// ── Miembros reales del grupo ─────────────────────────────────────────────────
+type GroupMember = { userId: string; name: string; isOwner: boolean }
+
+async function getGroupMembers(): Promise<GroupMember[]> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) return []
+
+  const { data: membership } = await supabase
+    .from("group_members")
+    .select("group_id")
+    .eq("user_id", user.id)
+    .limit(1)
+    .maybeSingle()
+
+  if (!membership) return []
+
+  const groupId = membership.group_id
+
+  const { data: group } = await supabase
+    .from("groups")
+    .select("id, owner_id, name")
+    .eq("id", groupId)
+    .single()
+
+  const { data: members } = await supabase
+    .from("group_members")
+    .select("user_id, joined_at, profiles(display_name)")
+    .eq("group_id", groupId)
+
+  return (members ?? []).map((m) => {
+    const profile = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles
+    return {
+      userId: m.user_id,
+      name: profile?.display_name ?? "SIN NOMBRE",
+      isOwner: group?.owner_id === m.user_id,
+    }
+  })
 }
 
 // ── Page ─────────────────────────────────────────────────────────────────────
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const members = await getGroupMembers()
+
   return (
     <div className="min-h-screen flex flex-col">
 
@@ -113,11 +160,16 @@ export default function DashboardPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {MEMBERS.map(m => (
-                    <TableRow key={m.id}>
-                      <TableCell className="whitespace-normal break-words px-1 py-1.5 text-[11px] leading-tight">{m.name}</TableCell>
-                      <TableCell className="px-1 py-1.5"><PipBadge status={m.status} /></TableCell>
-                      <TableCell className="px-1 py-1.5 text-[11px]">{m.lastSeen}</TableCell>
+                  {members.map(m => (
+                    <TableRow key={m.userId}>
+                      <TableCell className="whitespace-normal break-words px-1 py-1.5 text-[11px] leading-tight">
+                        {m.name}
+                        {m.isOwner && (
+                          <Badge className="ml-1.5 px-1.5 py-0 text-[9px] align-middle">OWNER</Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="px-1 py-1.5 text-[11px] text-muted-foreground">SIN DATOS</TableCell>
+                      <TableCell className="px-1 py-1.5 text-[11px] text-muted-foreground">SIN DATOS</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -132,7 +184,7 @@ export default function DashboardPage() {
             <CardTitle className="pip-panel-header">▶ MAPA TÁCTICO</CardTitle>
           </CardHeader>
           <CardContent className="flex-1 overflow-hidden p-0">
-            <MapPanel members={MEMBERS} center={MAP_CENTER} zoom={MAP_ZOOM} />
+            <MapPanel members={MOCK_MAP_MEMBERS} center={MAP_CENTER} zoom={MAP_ZOOM} />
           </CardContent>
         </Card>
 
