@@ -1,7 +1,7 @@
 ---
 id: 06-gps-real
 title: Ubicación real vía GPS del navegador
-state: Aprobado
+state: Implementado
 date: 2026-07-06
 objective: Reemplazar el random walk simulado por la posición real del navegador (Geolocation API), activada explícitamente por el usuario con un botón, manteniendo intacta la lectura de posiciones/rutas de otros miembros vía Supabase.
 dependencies: 05-ubicacion-en-vivo
