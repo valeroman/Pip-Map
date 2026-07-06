@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { MapPanel, type MapMember } from "@/components/dashboard/MapPanel"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { bearing, distanceMeters, randomDelta } from "@/lib/geo"
+import { distanceMeters } from "@/lib/geo"
 import { createClient } from "@/lib/supabase/client"
 import {
   Table,
@@ -45,18 +45,6 @@ type Status = "ACTIVO" | "INACTIVO" | "SIN_SENAL"
 type GpsStatus = "OFF" | "ACTIVE" | "ERROR"
 
 const GPS_ERROR_MESSAGE = "No se pudo obtener tu ubicación. Recargá la página para volver a intentar."
-
-// Offset determinístico (no random) para que el origen del random walk no
-// se solape entre usuarios de prueba que arrancan sin fila en live_locations.
-function deterministicOffset(userId: string) {
-  let hash = 0
-  for (let i = 0; i < userId.length; i++) {
-    hash = (hash * 31 + userId.charCodeAt(i)) | 0
-  }
-  const angle = ((hash % 360) + 360) % 360 * (Math.PI / 180)
-  const radius = 0.003
-  return { lat: Math.sin(angle) * radius, lng: Math.cos(angle) * radius }
-}
 
 // `now` llega como parámetro (en vez de leer Date.now() acá adentro) para que
 // el primer render del cliente (antes del useEffect que lo inicializa) coincida
