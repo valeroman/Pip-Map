@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -32,6 +32,7 @@ export type GroupMemberLocation = {
 const MAP_CENTER = { lat: 19.4334, lng: -99.1331 }
 const MAP_ZOOM = 14
 const TICK_MS = 3000
+const MIN_MOVEMENT_METERS = 5 // umbral para descartar jitter de GPS
 const ACTIVE_WINDOW_MS = 2 * 60 * 1000
 const TRAIL_MAX = 50
 const STATUS_REFRESH_MS = 15000
@@ -65,6 +66,16 @@ function memberStatus(updatedAt: string | null, now: number | null): Status {
   if (now === null || !updatedAt) return "SIN_SENAL"
   const age = now - new Date(updatedAt).getTime()
   return age < ACTIVE_WINDOW_MS ? "ACTIVO" : "INACTIVO"
+}
+
+function shouldWrite(
+  next: { lat: number; lng: number },
+  last: { lat: number; lng: number; at: number } | null,
+  now: number,
+): boolean {
+  if (!last) return true
+  if (now - last.at < TICK_MS) return false
+  return distanceMeters(last, next) > MIN_MOVEMENT_METERS
 }
 
 function relativeTime(iso: string, now: number): string {
@@ -101,6 +112,8 @@ export function LiveTracking({
   const [members, setMembers] = useState<GroupMemberLocation[]>(initialMembers)
   const [now, setNow] = useState<number | null>(null)
   const [gpsStatus, setGpsStatus] = useState<GpsStatus>("OFF")
+  const watchIdRef = useRef<number | null>(null)
+  const lastWrittenRef = useRef<{ lat: number; lng: number; at: number } | null>(null)
 
   function toggleGps() {
     setGpsStatus(prev => (prev === "ACTIVE" ? "OFF" : "ACTIVE"))
@@ -120,58 +133,66 @@ export function LiveTracking({
     }
   }, [])
 
-  // Simulación de la posición propia — arranca desde la última fila conocida
-  // en live_locations (initialMembers), o desde MAP_CENTER + offset por user_id.
+  // Ubicación propia real — arranca/detiene watchPosition según el botón.
   useEffect(() => {
-    const self = initialMembers.find(m => m.userId === currentUserId)
-    const origin =
-      self?.lat != null && self?.lng != null
-        ? { lat: self.lat, lng: self.lng }
-        : (() => {
-            const offset = deterministicOffset(currentUserId)
-            return { lat: MAP_CENTER.lat + offset.lat, lng: MAP_CENTER.lng + offset.lng }
-          })()
+    if (gpsStatus !== "ACTIVE") return
 
-    const posRef = { current: origin }
     const supabase = createClient()
 
-    const interval = setInterval(async () => {
-      const prev = posRef.current
-      const next = { lat: prev.lat + randomDelta(), lng: prev.lng + randomDelta() }
-      const heading = bearing(prev, next)
-      const speed = distanceMeters(prev, next) / (TICK_MS / 1000)
-      const now = new Date().toISOString()
-      posRef.current = next
+    watchIdRef.current = navigator.geolocation.watchPosition(
+      position => {
+        const next = { lat: position.coords.latitude, lng: position.coords.longitude }
+        const now = Date.now()
+        if (!shouldWrite(next, lastWrittenRef.current, now)) return
+        lastWrittenRef.current = { ...next, at: now }
 
-      const { error: upsertError } = await supabase
-        .from("live_locations")
-        .upsert(
-          {
+        const nowIso = new Date(now).toISOString()
+        const heading = position.coords.heading ?? null
+        const speed = position.coords.speed ?? null
+
+        supabase
+          .from("live_locations")
+          .upsert(
+            {
+              group_id: groupId,
+              user_id: currentUserId,
+              lat: next.lat,
+              lng: next.lng,
+              heading,
+              speed,
+              sharing: true,
+              updated_at: nowIso,
+            },
+            { onConflict: "group_id,user_id" },
+          )
+          .then(({ error }) => {
+            if (error) console.error("[live-tracking] upsert live_locations:", error.message)
+          })
+
+        supabase
+          .from("location_history")
+          .insert({
             group_id: groupId,
             user_id: currentUserId,
             lat: next.lat,
             lng: next.lng,
-            heading,
-            speed,
-            sharing: true,
-            updated_at: now,
-          },
-          { onConflict: "group_id,user_id" },
-        )
-      if (upsertError) console.error("[live-tracking] upsert live_locations:", upsertError.message)
+            created_at: nowIso,
+          })
+          .then(({ error }) => {
+            if (error) console.error("[live-tracking] insert location_history:", error.message)
+          })
+      },
+      () => setGpsStatus("ERROR"),
+      { enableHighAccuracy: true, maximumAge: 0 },
+    )
 
-      const { error: historyError } = await supabase.from("location_history").insert({
-        group_id: groupId,
-        user_id: currentUserId,
-        lat: next.lat,
-        lng: next.lng,
-        created_at: now,
-      })
-      if (historyError) console.error("[live-tracking] insert location_history:", historyError.message)
-    }, TICK_MS)
-
-    return () => clearInterval(interval)
-  }, [groupId, currentUserId, initialMembers])
+    return () => {
+      if (watchIdRef.current !== null) {
+        navigator.geolocation.clearWatch(watchIdRef.current)
+        watchIdRef.current = null
+      }
+    }
+  }, [gpsStatus, groupId, currentUserId])
 
   // Suscripción Realtime — actualiza posición + trail de cualquier miembro del grupo.
   useEffect(() => {
@@ -255,7 +276,12 @@ export function LiveTracking({
         </CardHeader>
         <CardContent className="flex-1 overflow-hidden flex flex-col gap-2">
           <div className="flex flex-col gap-1.5 shrink-0">
-            <Button size="sm" className="clip-chamfer" onClick={toggleGps}>
+            <Button
+              size="sm"
+              className="clip-chamfer"
+              onClick={toggleGps}
+              disabled={gpsStatus === "ERROR"}
+            >
               {gpsStatus === "ACTIVE" ? "Desactivar ubicación" : "Activar ubicación"}
             </Button>
             {gpsStatus === "ERROR" && (
