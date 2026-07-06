@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { MapPanel, type MapMember } from "@/components/dashboard/MapPanel"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -40,6 +41,9 @@ const STATUS_REFRESH_MS = 15000
 const MARKER_TRANSITION_MS = 400
 
 type Status = "ACTIVO" | "INACTIVO" | "SIN_SENAL"
+type GpsStatus = "OFF" | "ACTIVE" | "ERROR"
+
+const GPS_ERROR_MESSAGE = "No se pudo obtener tu ubicación. Recargá la página para volver a intentar."
 
 // Offset determinístico (no random) para que el origen del random walk no
 // se solape entre usuarios de prueba que arrancan sin fila en live_locations.
@@ -96,6 +100,11 @@ export function LiveTracking({
 }) {
   const [members, setMembers] = useState<GroupMemberLocation[]>(initialMembers)
   const [now, setNow] = useState<number | null>(null)
+  const [gpsStatus, setGpsStatus] = useState<GpsStatus>("OFF")
+
+  function toggleGps() {
+    setGpsStatus(prev => (prev === "ACTIVE" ? "OFF" : "ACTIVE"))
+  }
 
   useEffect(() => {
     const update = () => setNow(Date.now())
@@ -244,8 +253,16 @@ export function LiveTracking({
         <CardHeader>
           <CardTitle className="pip-panel-header">▶ UNIDADES RASTREADAS</CardTitle>
         </CardHeader>
-        <CardContent className="flex-1 overflow-hidden">
-          <ScrollArea className="h-full pr-2">
+        <CardContent className="flex-1 overflow-hidden flex flex-col gap-2">
+          <div className="flex flex-col gap-1.5 shrink-0">
+            <Button size="sm" className="clip-chamfer" onClick={toggleGps}>
+              {gpsStatus === "ACTIVE" ? "Desactivar ubicación" : "Activar ubicación"}
+            </Button>
+            {gpsStatus === "ERROR" && (
+              <p className="text-[11px] text-destructive leading-tight">{GPS_ERROR_MESSAGE}</p>
+            )}
+          </div>
+          <ScrollArea className="flex-1 min-h-0 pr-2">
             <Table className="table-fixed">
               <TableHeader>
                 <TableRow>
